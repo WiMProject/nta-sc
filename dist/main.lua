@@ -1548,12 +1548,13 @@ secCfg:Toggle("SKIP DUPLICATE", Config.SkipDuplicates, function(v)
     log("Skip-duplicate " .. (v and "ON" or "OFF"))
 end)
 
--- GlassUI slider hanya integer -> pakai skala 5..50 = 0.05..0.50 detik
-local lastDelayLog = nil
-secCfg:Slider("DELAY (10 = 0.10s)", 5, 50, math.floor(State.delay * 100 + 0.5), function(v)
-    local nd = v / 100
-    if lastDelayLog == nil or math.abs(nd - lastDelayLog) > 0.001 then
-        lastDelayLog = nd
+-- Dropdown delay (slider library tidak stabil di executor mobile)
+local delayOptions = { "0.05s", "0.08s", "0.10s", "0.15s", "0.25s", "0.40s", "0.50s" }
+local delayMap = { ["0.05s"]=0.05, ["0.08s"]=0.08, ["0.10s"]=0.10,
+                   ["0.15s"]=0.15, ["0.25s"]=0.25, ["0.40s"]=0.40, ["0.50s"]=0.50 }
+secCfg:Dropdown("DELAY", delayOptions, string.format("%.2fs", State.delay), function(v)
+    local nd = delayMap[v]
+    if nd then
         State.delay = nd
         log("Delay " .. string.format("%.2f", nd) .. "s")
     end
