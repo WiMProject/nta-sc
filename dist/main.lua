@@ -1548,9 +1548,15 @@ secCfg:Toggle("SKIP DUPLICATE", Config.SkipDuplicates, function(v)
     log("Skip-duplicate " .. (v and "ON" or "OFF"))
 end)
 
-secCfg:Slider("DELAY (detik)", 0.05, 0.50, State.delay, function(v)
-    State.delay = v
-    log("Delay " .. string.format("%.2f", v) .. "s")
+-- GlassUI slider hanya integer -> pakai skala 5..50 = 0.05..0.50 detik
+local lastDelayLog = nil
+secCfg:Slider("DELAY (10 = 0.10s)", 5, 50, math.floor(State.delay * 100 + 0.5), function(v)
+    local nd = v / 100
+    if lastDelayLog == nil or math.abs(nd - lastDelayLog) > 0.001 then
+        lastDelayLog = nd
+        State.delay = nd
+        log("Delay " .. string.format("%.2f", nd) .. "s")
+    end
 end)
 
 -- ================== TAB: CATEGORIES ==================
