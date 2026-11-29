@@ -231,7 +231,8 @@ local function actionBtn(parent, glyph, text, y, x, color)
     st.Thickness = 1
     b.Parent = parent
     b.MouseEnter:Connect(function()
-        TweenService:Create(b, TWEEN, { BackgroundColor3 = color + Color3.new(0.08, 0.08, 0.08) }):Play()
+        local hover = color:Lerp(Color3.new(1, 1, 1), 0.10)
+        TweenService:Create(b, TWEEN, { BackgroundColor3 = hover }):Play()
         TweenService:Create(b, TWEEN, { Size = UDim2.new(0.5, -3, 0, 38) }):Play()
     end)
     b.MouseLeave:Connect(function()
@@ -284,14 +285,14 @@ local function statCard(i, value, name, color)
     f.Size = UDim2.new(0.32, -4, 0, 52)
     f.Position = UDim2.new((i - 1) * 0.34, 0, 0, 0)
     f.Parent = statRow
-    label(f, value, 0.1, 9, 0.85, 20, 15, color, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+    local valueLbl = label(f, value, 0.1, 9, 0.85, 20, 15, color, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
     label(f, name, 0.05, 32, 0.9, 14, 8, C.Muted, Enum.Font.Gotham, Enum.TextXAlignment.Center)
-    return f
+    return f, valueLbl
 end
 
-local statCats = statCard(1, tostring(#KEYS), "CATEGORIES", C.Violet)
-local statAns = statCard(2, "0", "ANSWERS", C.Cyan)
-local statDelay = statCard(3, "0.10", "DELAY", C.Amber)
+local statCats, statCatsVal = statCard(1, tostring(#KEYS), "CATEGORIES", C.Violet)
+local statAns, statAnsVal = statCard(2, "0", "ANSWERS", C.Cyan)
+local statDelay, statDelayVal = statCard(3, "0.10", "DELAY", C.Amber)
 
 -- ================= TOGGLE =================
 local toggleCard = card(PageMain, 146, 46, C.Card)
@@ -353,7 +354,7 @@ label(PageMain, "NTA ULTIMATE  •  v1.0  •  Flow-ready", 0, 488, 1, 14, 8, C.
 
 local nAnswers = 0
 for _, v in pairs(DB) do nAnswers = nAnswers + #v end
-statAns.Text = tostring(nAnswers)
+statAnsVal.Text = tostring(nAnswers)
 
 -- ================= CATEGORIES =================
 local catsHead = label(PageCats, "PILIH KATEGORI", 0, 0, 0.7, 22, 11, C.Text, Enum.Font.GothamBold)
@@ -467,7 +468,7 @@ end)
 bDelay.MouseButton1Click:Connect(function()
     State.di = State.di % #DELAYS + 1
     State.delay = DELAYS[State.di]
-    statDelay.Text = string.format("%.2f", State.delay)
+    statDelayVal.Text = string.format("%.2f", State.delay)
     log("Delay " .. string.format("%.2f", State.delay) .. "s")
 end)
 
