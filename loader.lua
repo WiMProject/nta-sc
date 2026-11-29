@@ -7,7 +7,9 @@
 local REPO   = "WiMProject/nta-sc"
 local BRANCH = "main"
 local PATH   = "dist/main.lua"
+local VERSION = "1.0.2"
 local URL    = "https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. PATH
+    .. "?v=" .. VERSION .. "-" .. tostring(os and os.time and os.time() or math.random(999999))
 
 local function fetch(u)
     local ok, body
@@ -36,5 +38,5 @@ end
 local fn, err = loadstring(src)
 if not fn then error("Compile error: " .. tostring(err)) end
 
-print("[NTA Loader] " .. URL .. " (" .. #src .. " bytes)")
+print("[NTA Loader] v" .. VERSION .. " | " .. #src .. " bytes | " .. URL)
 fn()
