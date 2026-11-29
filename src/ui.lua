@@ -1,117 +1,113 @@
 --[[
   NTA / ui.lua
-  Pakai GlassUILibrary (https://github.com/i3wF/GlassUILibrary).
-  Library eksternal, style "premium hub" kayak script orang lain.
+  UI menggunakan GlassUILibrary yang di-embed di build (tanpa HttpGet runtime).
+  Semua komponen: button, toggle, slider, dropdown, status, log.
 ]]
 
-local LIB_URL = "https://raw.githubusercontent.com/i3wF/GlassUILibrary/main/source.lua"
+local UI = GlassUI
 
-local UI
-local okLib, errLib = pcall(function()
-    if game and game.HttpGet then
-        UI = loadstring(game:HttpGet(LIB_URL, true))()
-    elseif request then
-        UI = loadstring(request({ Url = LIB_URL, Method = "GET" }).Body)()
-    elseif http_request then
-        UI = loadstring(http_request({ Url = LIB_URL, Method = "GET" }).Body)()
-    end
-end)
-
-if not okLib or type(UI) ~= "table" or type(UI.New) ~= "function" then
-    warn("[NTA] Gagal load GlassUI: " .. tostring(errLib))
+if type(UI) ~= "table" or type(UI.New) ~= "function" then
+    warn("[NTA] GlassUI tidak tersedia, UI tidak dibuat.")
     return
 end
 
-local Win = UI.New("NAME THEM ALL", "ULTIMATE  •  " .. #KEYS .. " categories  •  auto-submit")
+local totalAnswers = 0
+for _, v in pairs(DB) do totalAnswers = totalAnswers + #v end
 
--- =================== STATUS ===================
-local function statusText(txt, color)
-    local l = Instance.new("TextLabel")
-    l.BackgroundTransparency = 1
-    l.Size = UDim2.new(1, -28, 0, 24)
-    l.Text = txt
-    l.TextColor3 = color or Color3.fromRGB(200, 215, 255)
-    l.Font = Enum.Font.GothamBold
-    l.TextSize = 14
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.LayoutOrder = 0
-    return l
+local Win = UI.New("NAME THEM ALL", "ULTIMATE  •  " .. #KEYS .. " categories  •  " .. totalAnswers .. " answers")
+
+local toggleAuto = nil
+local statusLbl = nil
+local logBox = nil
+
+local function setStatus(text)
+    if statusLbl and statusLbl.Parent then statusLbl.Text = text end
 end
 
+-- ================== TAB: MAIN ==================
 local tabMain = Win:Tab("Main")
-local secMain = tabMain:Section("STATUS")
-local mainStatus = statusText("STANDBY  •  pilih kategori")
-mainStatus.Parent = tabMain.Frame
 
-local secControl = tabMain:Section("CONTROL")
-secControl:Button("DETECT CATEGORY", function()
+statusLbl = Instance.new("TextLabel")
+statusLbl.BackgroundTransparency = 1
+statusLbl.Size = UDim2.new(1, -28, 0, 26)
+statusLbl.Text = "STANDBY  •  pilih kategori"
+statusLbl.TextColor3 = Color3.fromRGB(210, 225, 255)
+statusLbl.Font = Enum.Font.GothamBold
+statusLbl.TextSize = 15
+statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+statusLbl.LayoutOrder = 0
+statusLbl.Parent = tabMain.Frame
+
+local secMain = tabMain:Section("CONTROL")
+
+secMain:Button("DETECT CATEGORY", function()
     local k = detect()
     if k then
         setCat(k)
-        mainStatus.Text = "DETECTED  •  " .. k:upper()
+        setStatus("DETECTED  •  " .. k:upper())
         log("DETECT => " .. k)
     else
-        mainStatus.Text = "DETECT  •  kategori belum terlihat"
+        setStatus("DETECT  •  kategori belum terlihat")
         log("Kategori belum terdeteksi")
     end
 end)
 
-secControl:Button("START ANSWERS", function()
+secMain:Button("START ANSWERS", function()
     State.on = true
     if toggleAuto then pcall(function() toggleAuto:Set(true) end) end
     run()
 end)
 
-secControl:Button("STOP", function()
+secMain:Button("STOP", function()
     State.on = false
     State.running = false
     if toggleAuto then pcall(function() toggleAuto:Set(false) end) end
+    setStatus("STOPPED")
     log("STOP")
 end)
 
-local secSetting = tabMain:Section("SETTINGS")
-local toggleAuto = secSetting:Toggle("AUTO SUBMIT", false, function(v)
+local secCfg = tabMain:Section("CONFIG")
+
+toggleAuto = secCfg:Toggle("AUTO SUBMIT", false, function(v)
     State.on = v
     log(v and "AUTO ON" or "AUTO OFF")
 end)
 
-local toggleAutoStart = secSetting:Toggle("AUTO START SAAT ROUND", Config.AutoStartOnRound, function(v)
+secCfg:Toggle("AUTO START SAAT ROUND", Config.AutoStartOnRound, function(v)
     Config.AutoStartOnRound = v
     log("Auto-start " .. (v and "ON" or "OFF"))
 end)
 
-local toggleDup = secSetting:Toggle("SKIP DUPLICATE", Config.SkipDuplicates, function(v)
+secCfg:Toggle("SKIP DUPLICATE", Config.SkipDuplicates, function(v)
     Config.SkipDuplicates = v
     log("Skip-duplicate " .. (v and "ON" or "OFF"))
 end)
 
-secSetting:Slider("DELAY (detik)", 0.05, 0.50, State.delay, function(v)
+secCfg:Slider("DELAY (detik)", 0.05, 0.50, State.delay, function(v)
     State.delay = v
+    log("Delay " .. string.format("%.2f", v) .. "s")
 end)
 
--- =================== CATEGORIES ===================
+-- ================== TAB: CATEGORIES ==================
 local tabCats = Win:Tab("Categories")
 local secCats = tabCats:Section("PILIH KATEGORI  (" .. #KEYS .. ")")
 
+local displayToKey = {}
 local catNames = {}
 for _, k in ipairs(KEYS) do
-    catNames[#catNames + 1] = k:gsub("_", " "):upper() .. "  (" .. #DB[k] .. ")"
+    local display = k:gsub("_", " "):upper() .. "  (" .. #DB[k] .. ")"
+    displayToKey[display] = k
+    catNames[#catNames + 1] = display
 end
 
-local catDropdown = secCats:Dropdown("CATEGORY", catNames, nil, function(v)
-    if not v then return end
-    local key = v:match("^([%w ]+)")
-    key = key and key:gsub("%s+$", ""):lower():gsub(" ", "_") or nil
-    -- cari key asli dari DB
-    if not (key and DB[key]) then
-        for _, k in ipairs(KEYS) do
-            if v:find(k:gsub("_", " "):upper(), 1, true) then key = k break end
-        end
-    end
+secCats:Dropdown("CATEGORY", catNames, nil, function(v)
+    local key = type(v) == "string" and displayToKey[v] or nil
     if key and DB[key] then
         setCat(key)
-        mainStatus.Text = "SELECTED  •  " .. key:upper()
-        log("Selected: " .. key)
+        setStatus("SELECTED  •  " .. key:upper())
+        log("Selected: " .. key .. " (" .. #DB[key] .. " jawaban)")
+    else
+        log("Kategori tidak dikenal: " .. tostring(v))
     end
 end)
 
@@ -119,21 +115,21 @@ secCats:Button("DETECT & SELECT", function()
     local k = detect()
     if k then
         setCat(k)
-        mainStatus.Text = "DETECTED  •  " .. k:upper()
+        setStatus("DETECTED  •  " .. k:upper())
         log("DETECT => " .. k)
     else
         log("Kategori belum terdeteksi")
     end
 end)
 
--- =================== LOGS ===================
+-- ================== TAB: LOGS ==================
 local tabLog = Win:Tab("Logs")
-local secLog = tabLog:Section("LIVE LOG")
 
-local logBox = Instance.new("TextLabel")
-logBox.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
-logBox.BackgroundTransparency = 0.15
-logBox.Size = UDim2.new(1, -28, 0, 240)
+logBox = Instance.new("TextLabel")
+logBox.BackgroundColor3 = Color3.fromRGB(8, 10, 18)
+logBox.BackgroundTransparency = 0.1
+logBox.Size = UDim2.new(1, -28, 0, 250)
+logBox.Text = "Belum ada log."
 logBox.TextColor3 = Color3.fromRGB(150, 225, 175)
 logBox.Font = Enum.Font.Gotham
 logBox.TextSize = 13
@@ -141,44 +137,51 @@ logBox.TextWrapped = true
 logBox.TextYAlignment = Enum.TextYAlignment.Top
 logBox.TextXAlignment = Enum.TextXAlignment.Left
 logBox.LayoutOrder = 0
+Instance.new("UICorner", logBox).CornerRadius = UDim.new(0, 12)
 logBox.Parent = tabLog.Frame
 
+local secLog = tabLog:Section("LOG TOOLS")
+
+secLog:Button("COPY LOG", function()
+    pcall(function() setclipboard(table.concat(getLog(), "\n")) end)
+    log("Log disalin ke clipboard")
+end)
+
+secLog:Button("INFO", function()
+    log(#KEYS .. " kategori · " .. totalAnswers .. " jawaban · delay " .. string.format("%.2f", State.delay))
+end)
+
+secLog:Button("CLEAR LOG", function()
+    logLines = {}
+    if logBox and logBox.Parent then logBox.Text = "" end
+    print("[NTA] log cleared")
+end)
+
+-- ================== SINKS ==================
 setLogSink(function(msg, all)
     if logBox and logBox.Parent then logBox.Text = table.concat(all, "\n") end
 end)
 
-secLog:Button("COPY LOG", function()
-    pcall(function() setclipboard(table.concat(getLog(), "\n")) end)
-    log("Log disalin")
-end)
-
-secLog:Button("INFO", function()
-    local n = 0
-    for _, v in pairs(DB) do n = n + #v end
-    log(#KEYS .. " kategori · " .. n .. " jawaban")
-end)
-
--- =================== PROGRESS ===================
 setProgressSink(function(sent, total, cat)
     local pct = total > 0 and math.floor((sent / total) * 100) or 0
-    mainStatus.Text = (cat or "-"):upper() .. "  •  " .. sent .. "/" .. total .. "  (" .. pct .. "%)"
+    setStatus((cat or "-"):upper() .. "  •  " .. sent .. "/" .. total .. "  (" .. pct .. "%)")
 end)
 
--- =================== AUTO LOOP ===================
+-- ================== AUTO LOOP ==================
 task.spawn(function()
-    while true do
+    while Win.Gui and Win.Gui.Parent do
         task.wait(0.8)
         if Config.AutoStartOnRound and State.on and not State.running and not State.cat then
             local k = detect()
             if k then
                 setCat(k)
-                mainStatus.Text = "ROUND  •  " .. k:upper()
+                setStatus("ROUND  •  " .. k:upper())
                 log("Round detected: " .. k)
                 run()
             end
         end
-        task.wait(0.2)
     end
 end)
 
-log("UI loaded (GlassUILibrary)")
+setStatus("READY  •  " .. #KEYS .. " kategori")
+log("NTA UI siap. Pilih kategori atau DETECT, lalu START.")

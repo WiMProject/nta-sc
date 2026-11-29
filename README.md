@@ -8,9 +8,11 @@ Kirim jawaban lewat `ReplicatedStorage.Remotes.SubmitWord`. Tanpa hook, kompatib
 ```
 NTA/
 ├─ src/
-│  ├─ core.lua   # database kategori, deteksi, submitter, state
-│  ├─ ui.lua     # interface modern (tab, toggle, progress bar, toast)
-│  └─ main.lua   # entry point
+│  ├─ core.lua       # database kategori, deteksi, submitter, state
+│  ├─ ui.lua         # wiring UI (Main / Categories / Logs)
+│  ├─ main.lua       # entry point
+│  └─ lib/
+│     └─ glass.lua   # GlassUILibrary (di-embed saat build, tanpa HttpGet runtime)
 ├─ dist/
 │  └─ main.lua   # FILE RUNTIME — hasil build, satu file, siap load di Flow
 ├─ build.ps1     # generator dist/main.lua
@@ -43,9 +45,11 @@ Setelah edit `src/`, jalankan `build.ps1`, lalu commit + push supaya `dist/main.
 - Deteksi kategori aktif dari `CategoryStripGui` / `RoundUI.Title.Category`
 - Auto-start saat round terdeteksi
 - Anti-duplicate jawaban per sesi
-- Progress bar + log real-time + COPY LOG
-- Tab Main / Categories, toggle pill, toast, hover animasi
-- Tombol X = unload, `-` = minimize
+- Status real-time + log panel + COPY LOG + CLEAR LOG
+- UI GlassUILibrary: window glass, tab Main / Categories / Logs, toggle, slider, dropdown
+- Dropdown 89 kategori dengan mapping tampilan → key yang benar
+- Library di-embed di `dist/main.lua` (cuma satu HttpGet dari loader)
+- Minimize jadi floating `◈`, close = destroy
 
 ## Build
 

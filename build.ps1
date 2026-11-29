@@ -12,8 +12,15 @@ $header = @"
 "@
 
 $core = Get-Content (Join-Path $root "src\core.lua") -Raw
+$lib  = Get-Content (Join-Path $root "src\lib\glass.lua") -Raw
 $ui   = Get-Content (Join-Path $root "src\ui.lua") -Raw
 $main = Get-Content (Join-Path $root "src\main.lua") -Raw
 
-Set-Content -Path $out -Value ($header + "`n" + $core + "`n" + $ui + "`n" + $main) -NoNewline
+# library di-inline: ganti `return UI` jadi assignment supaya tidak menghentikan chunk
+$idx = $lib.LastIndexOf("return UI")
+if ($idx -ge 0) { $lib = $lib.Substring(0, $idx) + "GlassUI = UI" + $lib.Substring($idx + 9) }
+
+$libHeader = "`n-- ===== embedded GlassUILibrary =====`nlocal GlassUI = nil`n"
+
+Set-Content -Path $out -Value ($header + "`n" + $core + "`n" + $libHeader + $lib + "`n" + $ui + "`n" + $main) -NoNewline
 Write-Host "Built: $out ($((Get-Item $out).Length) bytes)"
