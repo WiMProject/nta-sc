@@ -1,0 +1,15 @@
+# Roblox / executor artifacts
+*.lua.bak
+*_old.lua
+NTA_debug.txt
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
