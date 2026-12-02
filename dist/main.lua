@@ -52,8 +52,11 @@ local function setCatSink(fn) catSink = fn end
 local autoLoopAlive = true
 local lastAutoKey = nil
 
+local resetMovement = nil
+
 local function shutdown()
     autoLoopAlive = false
+    if resetMovement then pcall(resetMovement) end
     State.on = false
     State.running = false
     State.cat = nil
@@ -89,6 +92,118 @@ pcall(function()
         end)
     end
 end)
+
+-- ============================================================
+-- MOVEMENT
+-- ============================================================
+local Move = {
+    WalkSpeed = 16,
+    JumpPower = 50,
+    Fly = false,
+    Noclip = false,
+    InfJump = true,
+    Bhop = false,
+    FlySpeed = 60
+}
+
+local character = Players.LocalPlayer.Character or Players.LocalPlayer.CharacterAdded:Wait()
+local humanoid = character:FindFirstChildOfClass("Humanoid")
+local rootPart = character:FindFirstChild("HumanoidRootPart")
+local bv = nil
+
+Players.LocalPlayer.CharacterAdded:Connect(function(char)
+    character = char
+    humanoid = char:WaitForChild("Humanoid", 5)
+    rootPart = char:WaitForChild("HumanoidRootPart", 5)
+    bv = nil
+end)
+
+local function ensureFly()
+    if not rootPart then return nil end
+    if bv and bv.Parent == rootPart then return bv end
+    bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+    bv.Velocity = Vector3.zero
+    bv.Parent = rootPart
+    return bv
+end
+
+local function stopFly()
+    if bv then pcall(function() bv:Destroy() end) bv = nil end
+end
+
+local function setFly(on)
+    Move.Fly = on
+    if not on then stopFly() end
+end
+
+local function setNoclip(on)
+    Move.Noclip = on
+end
+
+local UIS = game:GetService("UserInputService")
+local jumpHeld = false
+
+task.spawn(function()
+    while autoLoopAlive do
+        task.wait()
+        pcall(function()
+            if humanoid and humanoid.Parent then
+                humanoid.WalkSpeed = Move.WalkSpeed
+                humanoid.JumpPower = Move.JumpPower
+                if Move.Noclip then
+                    for _, part in ipairs(character:GetDescendants()) do
+                        if part:IsA("BasePart") then part.CanCollide = false end
+                    end
+                end
+                if Move.InfJump and jumpHeld and humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then
+                    humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end
+            if Move.Fly and rootPart then
+                local v = ensureFly()
+                if v then
+                    local dir = Vector3.zero
+                    if UIS:IsKeyDown(Enum.KeyCode.W) then dir = dir + rootPart.CFrame.LookVector end
+                    if UIS:IsKeyDown(Enum.KeyCode.S) then dir = dir - rootPart.CFrame.LookVector end
+                    if UIS:IsKeyDown(Enum.KeyCode.A) then dir = dir - rootPart.CFrame.RightVector end
+                    if UIS:IsKeyDown(Enum.KeyCode.D) then dir = dir + rootPart.CFrame.RightVector end
+                    if UIS:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0, 1, 0) end
+                    if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.C) then
+                        dir = dir - Vector3.new(0, 1, 0)
+                    end
+                    if dir.Magnitude > 0 then dir = dir.Unit end
+                    v.Velocity = dir * Move.FlySpeed
+                end
+            end
+        end)
+    end
+end)
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.Space then jumpHeld = true end
+end)
+UIS.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Space then jumpHeld = false end
+end)
+
+resetMovement = function()
+    Move.WalkSpeed = 16
+    Move.JumpPower = 50
+    setFly(false)
+    setNoclip(false)
+    Move.InfJump = true
+    Move.Bhop = false
+    if humanoid then
+        pcall(function() humanoid.WalkSpeed = 16 humanoid.JumpPower = 50 end)
+    end
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then part.CanCollide = true end
+    end
+end
+
+local function getMove() return Move end
 
 local function getRarity() return RARITY, learnedCount end
 local function sortByRarity(list)
@@ -2139,6 +2254,62 @@ if isWind then
             State.sent = 0
             setStatus("SESSION RESET")
             UI:Notify({ Title = "RESET", Content = "Session dibersihkan", Duration = 2 })
+        end
+    })
+
+    -- ================= MOVEMENT =================
+    local MoveTab = Window:Tab({ Title = "Movement", Icon = "solar:person-standing-bold" })
+    local moveSec = MoveTab:Section({ Title = "KARAKTER", Box = true, Opened = true })
+    local M = getMove()
+
+    moveSec:Slider({
+        Title = "WALK SPEED",
+        Desc = "Kecepatan jalan (default 16)",
+        Step = 1,
+        Value = { Min = 10, Max = 200, Default = 16 },
+        Callback = function(v) M.WalkSpeed = v end
+    })
+    moveSec:Slider({
+        Title = "JUMP POWER",
+        Desc = "Ketinggian lompat (default 50)",
+        Step = 1,
+        Value = { Min = 10, Max = 200, Default = 50 },
+        Callback = function(v) M.JumpPower = v end
+    })
+    moveSec:Slider({
+        Title = "FLY SPEED",
+        Desc = "Kecepatan terbang (default 60)",
+        Step = 1,
+        Value = { Min = 20, Max = 200, Default = 60 },
+        Callback = function(v) M.FlySpeed = v end
+    })
+
+    moveSec:Toggle({
+        Title = "INFINITE JUMP",
+        Desc = "Lompat terus tanpa berhenti (tahan Space)",
+        Value = M.InfJump,
+        Callback = function(v) M.InfJump = v end
+    })
+    moveSec:Toggle({
+        Title = "FLY",
+        Desc = "Terbang: Space naik, Ctrl/C turun",
+        Value = M.Fly,
+        Callback = function(v) setFly(v) end
+    })
+    moveSec:Toggle({
+        Title = "NOCLIP",
+        Desc = "Tembus dinding & lantai",
+        Value = M.Noclip,
+        Callback = function(v) setNoclip(v) end
+    })
+
+    moveSec:Button({
+        Title = "RESET MOVEMENT",
+        Desc = "Kembalikan speed/jump + matikan fly & noclip",
+        Icon = "solar:refresh-bold",
+        Callback = function()
+            resetMovement()
+            UI:Notify({ Title = "MOVEMENT", Content = "Direset ke default", Duration = 2 })
         end
     })
 

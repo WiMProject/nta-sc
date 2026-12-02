@@ -336,6 +336,62 @@ if isWind then
         end
     })
 
+    -- ================= MOVEMENT =================
+    local MoveTab = Window:Tab({ Title = "Movement", Icon = "solar:person-standing-bold" })
+    local moveSec = MoveTab:Section({ Title = "KARAKTER", Box = true, Opened = true })
+    local M = getMove()
+
+    moveSec:Slider({
+        Title = "WALK SPEED",
+        Desc = "Kecepatan jalan (default 16)",
+        Step = 1,
+        Value = { Min = 10, Max = 200, Default = 16 },
+        Callback = function(v) M.WalkSpeed = v end
+    })
+    moveSec:Slider({
+        Title = "JUMP POWER",
+        Desc = "Ketinggian lompat (default 50)",
+        Step = 1,
+        Value = { Min = 10, Max = 200, Default = 50 },
+        Callback = function(v) M.JumpPower = v end
+    })
+    moveSec:Slider({
+        Title = "FLY SPEED",
+        Desc = "Kecepatan terbang (default 60)",
+        Step = 1,
+        Value = { Min = 20, Max = 200, Default = 60 },
+        Callback = function(v) M.FlySpeed = v end
+    })
+
+    moveSec:Toggle({
+        Title = "INFINITE JUMP",
+        Desc = "Lompat terus tanpa berhenti (tahan Space)",
+        Value = M.InfJump,
+        Callback = function(v) M.InfJump = v end
+    })
+    moveSec:Toggle({
+        Title = "FLY",
+        Desc = "Terbang: Space naik, Ctrl/C turun",
+        Value = M.Fly,
+        Callback = function(v) setFly(v) end
+    })
+    moveSec:Toggle({
+        Title = "NOCLIP",
+        Desc = "Tembus dinding & lantai",
+        Value = M.Noclip,
+        Callback = function(v) setNoclip(v) end
+    })
+
+    moveSec:Button({
+        Title = "RESET MOVEMENT",
+        Desc = "Kembalikan speed/jump + matikan fly & noclip",
+        Icon = "solar:refresh-bold",
+        Callback = function()
+            resetMovement()
+            UI:Notify({ Title = "MOVEMENT", Content = "Direset ke default", Duration = 2 })
+        end
+    })
+
     -- ================= INFO =================
     local InfoTab = Window:Tab({ Title = "Info", Icon = "solar:user-circle-bold" })
     local infoPara = nil
