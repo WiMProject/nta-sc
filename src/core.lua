@@ -317,7 +317,9 @@ local ALIAS = {
     ["barang mahal"]="expensive2", ["mahal"]="expensive2",
     ["hal-hal di pantai"]="beach2", ["di pantai"]="beach2",
     ["barang di dapur"]="kitchen2", ["alat dapur"]="kitchen2",
-    ["barang di kamar mandi"]="bathroom2", ["kamar mandi"]="bathroom2"
+    ["barang di kamar mandi"]="bathroom2", ["kamar mandi"]="bathroom2",
+    ["benda yang berisik"]="noisy", ["berisik"]="noisy", ["benda berisik"]="noisy",
+    ["hal yang berisik"]="noisy", ["suara keras"]="noisy", ["benda bersuara"]="noisy"
 }
 
 -- ============================================================
@@ -504,6 +506,25 @@ for k, list in pairs(EXTRA) do
         end
     end
 end
+
+DB.noisy = {"klakson","horn","lonceng","bell","bel","alarm","sirene","siren","petir","guntur",
+    "thunder","ledakan","explosion","bom","bomb","meriam","cannon","senjata api","gun","pistol",
+    "drum","gendang","bedug","gong","cymbals","simbal","terompet","trumpet","trompet","saxophone",
+    "suling","flute","gitar listrik","electric guitar","amplifier","speaker","headphone","microphone",
+    "mikrofon","radio","tv","televisi","mesin cuci","vacuum","penyedot debu","blender","mixer",
+    "toaster","kulkas","ac","kipas","mesin","motor","mobil","truk","bus","kereta","pesawat","helikopter",
+    "kapal","peluit","whistle","peluit wasit","nos","klakson mobil","klakson motor","bel sekolah",
+    "bel pintu","lonceng gereja","azan","bedug masjid","kentengan","tambur","timbangan","kicir kicir",
+    "burung berkicau","kupu kupu","jangkrik","kecoa","nyamuk","lalat","tawon","lebah","serangga",
+    "anjing menggonggong","kucing meong","ayam berkokok","bebek","kalkun","singa mengaum","harimau",
+    "serigala","hiu","anak kecil menangis","bayi menangis","teriak","jeritan","scream","tertawa",
+    "tawa","tepuk tangan","applause","sorakan","nyanyian","lagu keras","musik keras","bass",
+    "subwoofer","sound system","speaker besar","karaoke","konser","festival","kembang api","petasan",
+    "mercon","rocket","firecracker","suara keras","kebisingan","noise","bising","ribut","gaduh",
+    "keributan","hurufara","gemuruh","deraian","tarik ulur","gergaji","bor","palu","paku",
+    "tukang ledeng","tukang kayu","pabrik","mesin pabrik","traktor","mesin pertanian","forklift",
+    "kereta api","monorail","subway","metro","tram","lalu lintas","macet","polisi","ambulans",
+    "mobil pemadam","truk sampah","gerobak","kuda","sapi","kambing","domba","ayam jago","rove"}
 
 local KEYS = {}
 for k in pairs(DB) do KEYS[#KEYS+1] = k end
