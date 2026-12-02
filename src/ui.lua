@@ -362,10 +362,18 @@ if isWind then
         Callback = function() logLines = {} end
     })
 
+    local notifyCooldown = {}
+    local function notifyOnce(key, msg)
+        local now = os and os.time and os.time() or tick()
+        if notifyCooldown[key] and now - notifyCooldown[key] < 6 then return end
+        notifyCooldown[key] = now
+        pcall(function() UI:Notify({ Title = "NTA", Content = msg, Duration = 2 }) end)
+    end
+
     setLogSink(function(msg, all)
-        if msg:find("AUTOPLAY") or msg:find("DETECT") or msg:find("SELESAI") then
-            pcall(function() UI:Notify({ Title = "NTA", Content = msg, Duration = 2 }) end)
-        end
+        if msg:find("AUTOPLAY") then notifyOnce("autoplay", msg)
+        elseif msg:find("DETECT =>") then notifyOnce("detect", msg)
+        elseif msg:find("SELESAI") then notifyOnce("selesai", msg) end
     end)
 
     setProgressSink(function(sent, total, cat)

@@ -282,6 +282,20 @@ end
 local Submit = nil
 pcall(function() Submit = RS:WaitForChild("Remotes"):WaitForChild("SubmitWord") end)
 
+-- pastikan benar-benar sedang dalam round (bukan cuma UI lobby / meja lain)
+local function isRoundActive()
+    local round = PG:FindFirstChild("RoundUI")
+    if not round then return false end
+    local ok, enabled = pcall(function() return round.Enabled end)
+    if not ok or not enabled then return false end
+    local hud = round:FindFirstChild("Hud")
+    if hud then
+        local ok2, vis = pcall(function() return hud.Visible end)
+        if ok2 and not vis then return false end
+    end
+    return true
+end
+
 local function setCat(k)
     if not k or not DB[k] then return end
     S.cat = k
@@ -329,6 +343,7 @@ local function startAutoLoop()
         while autoLoopAlive do
             task.wait(0.6)
             if not Config.AutoStartOnRound or not State.on or S.running then continue end
+            if not isRoundActive() then lastAutoKey = nil continue end
             local k = detect()
             if k and k ~= lastAutoKey then
                 lastAutoKey = k
