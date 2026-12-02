@@ -42,6 +42,7 @@ local statusText = "READY  •  " .. #KEYS .. " kategori"
 -- WINDUI
 -- ============================================================
 if isWind then
+    local LocalPlayer = Players.LocalPlayer
     local Window = UI:CreateWindow({
         Title = "NAME THEM ALL  |  ULTIMATE",
         Folder = "NTA_Ultimate",
@@ -60,14 +61,17 @@ if isWind then
         Topbar = { Height = 44, ButtonsType = "Mac" }
     })
 
+    pcall(function()
+        Window:Tag({ Title = "v1.1.0", Icon = "github", Color = Color3.fromHex("#1c1c1c"), Border = true })
+    end)
+
     local statusPara = nil
     local function setStatus(txt)
         statusText = txt
-        if statusPara then
-            pcall(function() statusPara:Set({ Desc = txt }) end)
-        end
+        if statusPara then pcall(function() statusPara:Set({ Desc = txt }) end) end
     end
 
+    -- ================= MAIN =================
     local MainTab = Window:Tab({ Title = "Main", Icon = "solar:home-2-bold" })
     statusPara = MainTab:Paragraph({
         Title = "STATUS",
@@ -75,9 +79,11 @@ if isWind then
         Icon = "solar:activity-bold"
     })
 
-    MainTab:Button({
+    local ctrl = MainTab:Section({ Title = "CONTROL", Box = true, Opened = true })
+
+    ctrl:Button({
         Title = "DETECT CATEGORY",
-        Desc = "Baca kategori round yang sedang aktif",
+        Desc = "Baca kategori round aktif",
         Icon = "solar:scan-bold",
         Callback = function()
             local k = detect()
@@ -91,58 +97,35 @@ if isWind then
         end
     })
 
-    MainTab:Button({
+    ctrl:Button({
         Title = "START ANSWERS",
         Desc = "Kirim semua jawaban kategori terpilih",
         Icon = "solar:play-bold",
-        Callback = function()
-            State.on = true
-            run()
-        end
+        Callback = function() State.on = true run() end
     })
 
-    MainTab:Button({
+    ctrl:Button({
         Title = "STOP",
-        Desc = "Hentikan pengiriman",
+        Desc = "Hentikan autoplay + pengiriman",
         Icon = "solar:stop-bold",
-        Callback = function()
-            State.on = false
-            State.running = false
-            setStatus("STOPPED")
-        end
+        Callback = function() State.on = false State.running = false setStatus("STOPPED") end
     })
 
-    local autoToggle = MainTab:Toggle({
+    local quick = MainTab:Section({ Title = "QUICK TOGGLE", Box = true, Opened = true })
+    quick:Toggle({
         Title = "AUTO SUBMIT",
-        Desc = "Nyalakan autoplay",
+        Desc = "Aktifkan pengiriman otomatis",
         Value = State.on,
         Callback = function(v) State.on = v end
     })
-
-    MainTab:Toggle({
+    quick:Toggle({
         Title = "AUTOPLAY TIAP ROUND",
-        Desc = "Deteksi & kirim otomatis setiap round baru",
+        Desc = "Deteksi & kirim otomatis tiap round baru",
         Value = Config.AutoStartOnRound,
         Callback = function(v) Config.AutoStartOnRound = v end
     })
 
-    MainTab:Toggle({
-        Title = "SKIP DUPLICATE",
-        Desc = "Lewati jawaban yang sudah dikirim",
-        Value = Config.SkipDuplicates,
-        Callback = function(v) Config.SkipDuplicates = v end
-    })
-
-    MainTab:Slider({
-        Title = "DELAY",
-        Desc = "Jeda antar jawaban (detik)",
-        Step = 1,
-        Value = { Min = 5, Max = 50, Default = math.floor(State.delay * 100 + 0.5) },
-        Callback = function(v)
-            State.delay = v / 100
-        end
-    })
-
+    -- ================= CATEGORIES =================
     local CatsTab = Window:Tab({ Title = "Categories", Icon = "solar:layers-bold" })
     local displayToKey = {}
     local catValues = {}
@@ -152,9 +135,15 @@ if isWind then
         catValues[#catValues + 1] = display
     end
 
+    CatsTab:Paragraph({
+        Title = "KATEGORI",
+        Desc = #KEYS .. " kategori · " .. totalAnswers .. " jawaban tersedia",
+        Icon = "solar:library-bold"
+    })
+
     CatsTab:Dropdown({
-        Title = "CATEGORY",
-        Desc = #KEYS .. " kategori tersedia",
+        Title = "PILIH KATEGORI",
+        Desc = "Cari atau pilih kategori",
         Values = catValues,
         Callback = function(opt)
             local key = nil
@@ -176,8 +165,116 @@ if isWind then
         end
     })
 
+    -- ================= SETTINGS =================
+    local SetTab = Window:Tab({ Title = "Settings", Icon = "solar:settings-bold" })
+    local setSec = SetTab:Section({ Title = "PENGIRIMAN", Box = true, Opened = true })
+
+    setSec:Slider({
+        Title = "DELAY",
+        Desc = "Jeda antar jawaban (0.05 – 0.50 detik)",
+        Step = 1,
+        Value = { Min = 5, Max = 50, Default = math.floor(State.delay * 100 + 0.5) },
+        Callback = function(v) State.delay = v / 100 end
+    })
+
+    setSec:Slider({
+        Title = "MAX ANSWERS",
+        Desc = "Batas jawaban per round (0 = tanpa batas)",
+        Step = 10,
+        Value = { Min = 0, Max = 300, Default = Config.MaxAnswers },
+        Callback = function(v) Config.MaxAnswers = v end
+    })
+
+    setSec:Toggle({
+        Title = "SKIP DUPLICATE",
+        Desc = "Lewati jawaban yang sudah dikirim di sesi ini",
+        Value = Config.SkipDuplicates,
+        Callback = function(v) Config.SkipDuplicates = v end
+    })
+
+    setSec:Toggle({
+        Title = "AUTO START SAAT ROUND",
+        Desc = "Mulai otomatis begitu kategori round terbaca",
+        Value = Config.AutoStartOnRound,
+        Callback = function(v) Config.AutoStartOnRound = v end
+    })
+
+    setSec:Button({
+        Title = "RESET SESSION",
+        Desc = "Hapus daftar jawaban yang sudah dikirim",
+        Icon = "solar:refresh-bold",
+        Callback = function()
+            State.seen = {}
+            State.sent = 0
+            setStatus("SESSION RESET")
+            UI:Notify({ Title = "RESET", Content = "Session dibersihkan", Duration = 2 })
+        end
+    })
+
+    -- ================= INFO =================
+    local InfoTab = Window:Tab({ Title = "Info", Icon = "solar:user-circle-bold" })
+    local infoPara = nil
+    local function buildInfo()
+        local ex = "?"
+        pcall(function()
+            if identifyexecutor then ex = identifyexecutor()
+            elseif getexecutorname then ex = getexecutorname() end
+        end)
+        local ping = "?"
+        pcall(function() ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()) .. " ms" end)
+        local job = game.JobId ~= "" and game.JobId or "-"
+        local accAge = "?"
+        pcall(function() accAge = tostring(LocalPlayer.AccountAge) .. " hari" end)
+        return table.concat({
+            "Player      : " .. LocalPlayer.Name,
+            "Display     : " .. LocalPlayer.DisplayName,
+            "UserId      : " .. tostring(LocalPlayer.UserId),
+            "AccountAge  : " .. accAge,
+            "",
+            "Room / JobId: " .. job,
+            "PlaceId     : " .. tostring(game.PlaceId),
+            "Ping        : " .. ping,
+            "Executor    : " .. tostring(ex),
+            "",
+            "Kategori    : " .. #KEYS,
+            "Jawaban     : " .. totalAnswers,
+            "Terkirim    : " .. State.sent .. "/" .. State.total,
+            "Version     : 1.1.0"
+        }, "\n")
+    end
+
+    infoPara = InfoTab:Paragraph({ Title = "SESSION INFO", Desc = buildInfo(), Icon = "solar:id-card-bold" })
+    InfoTab:Button({
+        Title = "REFRESH INFO",
+        Desc = "Perbarui data player, room, ping",
+        Icon = "solar:refresh-circle-bold",
+        Callback = function()
+            pcall(function() infoPara:Set({ Desc = buildInfo() }) end)
+            UI:Notify({ Title = "INFO", Content = "Data diperbarui", Duration = 2 })
+        end
+    })
+    InfoTab:Button({
+        Title = "COPY USER ID",
+        Desc = "Salin UserId ke clipboard",
+        Icon = "solar:copy-bold",
+        Callback = function()
+            pcall(function() setclipboard(tostring(LocalPlayer.UserId)) end)
+            UI:Notify({ Title = "COPY", Content = "UserId tersalin", Duration = 2 })
+        end
+    })
+    InfoTab:Button({
+        Title = "COPY ROOM ID",
+        Desc = "Salin JobId (nomor server/room)",
+        Icon = "solar:copy-bold",
+        Callback = function()
+            pcall(function() setclipboard(game.JobId) end)
+            UI:Notify({ Title = "COPY", Content = "JobId tersalin", Duration = 2 })
+        end
+    })
+
+    -- ================= LOGS =================
     local LogTab = Window:Tab({ Title = "Logs", Icon = "solar:file-text-bold" })
-    LogTab:Paragraph({ Title = "INFO", Desc = "Log juga tampil di console executor (F9 / Flow)." })
+    LogTab:Paragraph({ Title = "CATATAN", Desc = "Log lengkap juga tampil di console executor." })
     LogTab:Button({
         Title = "COPY LOG",
         Icon = "solar:copy-bold",
@@ -193,7 +290,6 @@ if isWind then
     })
 
     setLogSink(function(msg, all)
-        -- WindUI: pakai notify untuk event penting saja
         if msg:find("AUTOPLAY") or msg:find("DETECT") or msg:find("SELESAI") then
             pcall(function() UI:Notify({ Title = "NTA", Content = msg, Duration = 2 }) end)
         end
@@ -202,11 +298,12 @@ if isWind then
     setProgressSink(function(sent, total, cat)
         local pct = total > 0 and math.floor((sent / total) * 100) or 0
         setStatus((cat or "-"):upper() .. "  •  " .. sent .. "/" .. total .. "  (" .. pct .. "%)")
+        pcall(function() infoPara:Set({ Desc = buildInfo() }) end)
     end)
 
     setCatSink(function(k) setStatus("CATEGORY  •  " .. k:upper()) end)
 
-    log("WindUI aktif. " .. #KEYS .. " kategori.")
+    log("WindUI aktif. " .. #KEYS .. " kategori · " .. totalAnswers .. " jawaban.")
     return
 end
 
