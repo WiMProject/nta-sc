@@ -767,10 +767,6 @@ local function run()
         end
         S.running = false
         log("SELESAI "..S.sent.."/"..S.total)
-        task.spawn(function()
-            task.wait(3)
-            lastAutoKey = nil
-        end)
     end)
 end
 
@@ -784,6 +780,7 @@ local function startAutoLoop()
             local k = detect()
             if k and k ~= lastAutoKey then
                 lastAutoKey = k
+                S.seen = {}
                 setCat(k)
                 log("AUTOPLAY => " .. k)
                 run()
