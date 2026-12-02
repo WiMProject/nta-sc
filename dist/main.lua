@@ -1585,8 +1585,8 @@ local function createWatermark(checkAlive)
     t.BackgroundTransparency = 1
     t.Text = "WIM HUB"
     t.TextColor3 = Color3.fromRGB(240, 246, 255)
-    t.Font = Enum.Font.GothamBold
-    t.TextSize = 13
+    t.Font = Enum.Font.GothamBlack
+    t.TextSize = 14
     t.TextXAlignment = Enum.TextXAlignment.Left
 
     local s = Instance.new("TextLabel", box)
@@ -1617,18 +1617,19 @@ end
 if isWind then
     local LocalPlayer = Players.LocalPlayer
     local Window = UI:CreateWindow({
-        Title = "NAME THEM ALL  |  ULTIMATE",
-        Folder = "NTA_Ultimate",
-        Icon = "solar:bot-bold",
+        Title = "WIM HUB  |  NAME THEM ALL",
+        Folder = "WIM_HUB",
+        Icon = "solar:crown-bold",
         NewElements = true,
         HideSearchBar = false,
         OpenButton = {
-            Title = "Open NTA Hub",
+            Title = "WIM HUB",
             CornerRadius = UDim.new(1, 0),
+            StrokeThickness = 2,
             Enabled = true,
             Draggable = true,
             OnlyMobile = false,
-            Scale = 0.55,
+            Scale = 0.58,
             Color = ColorSequence.new(Color3.fromHex("#46C8FF"), Color3.fromHex("#9B69FF"))
         },
         Topbar = { Height = 44, ButtonsType = "Mac" }
