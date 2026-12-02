@@ -30,7 +30,7 @@ local Config = {
 local State = {
     on = false, cat = nil, running = false,
     sent = 0, total = 0, ci = 0, di = 1,
-    delay = Config.Delay, seen = {}
+    delay = Config.Delay, seen = {}, failed = {}
 }
 
 local logSink = nil
@@ -741,6 +741,8 @@ local function run()
         log("Kategori invalid: " .. tostring(S.cat)); return
     end
     if type(S.seen) ~= "table" then S.seen = {} end
+    if type(S.failed) ~= "table" then S.failed = {} end
+    S.failed = {}
     local list = sortByRarity(DB[S.cat])
     S.running = true
     S.sent = 0
@@ -757,17 +759,45 @@ local function run()
                 if ok then
                     S.sent = S.sent + 1
                     S.seen[a] = true
-                elseif not S.loggedSubmitErr then
-                    S.loggedSubmitErr = true
-                    log("FIRE ERR: " .. tostring(ferr))
+                else
+                    table.insert(S.failed, a)
+                    if not S.loggedSubmitErr then
+                        S.loggedSubmitErr = true
+                        log("FIRE ERR: " .. tostring(ferr))
+                    end
                 end
             end
             if progressSink then pcall(function() progressSink(S.sent, S.total, S.cat) end) end
             task.wait(S.delay)
         end
         S.running = false
-        log("SELESAI "..S.sent.."/"..S.total)
+        log("SELESAI "..S.sent.."/"..S.total .. (S.failed[1] and (" | gagal "..#S.failed) or ""))
     end)
+end
+
+local function retryFailed(rounds)
+    rounds = rounds or 1
+    if S.running then return end
+    if #S.failed == 0 then log("Tidak ada jawaban gagal"); return end
+    if not Submit then
+        pcall(function() Submit = RS:WaitForChild("Remotes"):WaitForChild("SubmitWord", 5) end)
+    end
+    if not Submit then log("SubmitWord tidak ketemu"); return end
+    S.running = true
+    local recovered = 0
+    for r = 1, rounds do
+        local batch = S.failed
+        S.failed = {}
+        for _, a in ipairs(batch) do
+            local ok = pcall(function() Submit:FireServer(a) end)
+            if ok then recovered = recovered + 1 else table.insert(S.failed, a) end
+            task.wait(math.max(S.delay * 3, 0.30))
+        end
+        if #S.failed == 0 then break end
+    end
+    S.sent = S.sent + recovered
+    S.running = false
+    log("RETRY +" .. recovered .. " | sisa gagal " .. #S.failed)
 end
 
 -- AUTOPLAY: deteksi kategori tiap round, kirim otomatis, lalu siap untuk round berikutnya
@@ -2147,6 +2177,13 @@ if isWind then
         Desc = "Hentikan autoplay + pengiriman",
         Icon = "solar:stop-bold",
         Callback = function() State.on = false State.running = false setStatus("STOPPED") end
+    })
+
+    ctrl:Button({
+        Title = "RETRY FAILED",
+        Desc = "Kirim ulang jawaban yang gagal (delay lebih lama)",
+        Icon = "solar:refresh-circle-bold",
+        Callback = function() retryFailed(2) end
     })
 
     ctrl:Button({

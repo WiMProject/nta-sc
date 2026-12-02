@@ -214,6 +214,13 @@ if isWind then
     })
 
     ctrl:Button({
+        Title = "RETRY FAILED",
+        Desc = "Kirim ulang jawaban yang gagal (delay lebih lama)",
+        Icon = "solar:refresh-circle-bold",
+        Callback = function() retryFailed(2) end
+    })
+
+    ctrl:Button({
         Title = "REVEAL + LEARN",
         Desc = "Pakai powerup Reveal, catat jawaban & poin 1-3",
         Icon = "solar:lightbulb-bold",
