@@ -1531,6 +1531,72 @@ for _, v in pairs(DB) do totalAnswers = totalAnswers + #v end
 local statusText = "READY  •  " .. #KEYS .. " kategori"
 
 -- ============================================================
+-- WATERMARK: WIM HUB
+-- ============================================================
+local Watermark = nil
+local function createWatermark(checkAlive)
+    Watermark = Instance.new("ScreenGui")
+    Watermark.Name = "WIM_HUB_Watermark"
+    Watermark.DisplayOrder = 997
+    Watermark.ResetOnSpawn = false
+    pcall(function()
+        local hui = typeof(gethui) == "function" and gethui() or nil
+        Watermark.Parent = hui or Players.LocalPlayer:WaitForChild("PlayerGui")
+    end)
+
+    local box = Instance.new("Frame", Watermark)
+    box.Size = UDim2.new(0, 154, 0, 42)
+    box.Position = UDim2.new(0, 16, 1, -58)
+    box.BackgroundColor3 = Color3.fromRGB(10, 12, 22)
+    box.BackgroundTransparency = 0.25
+    box.BorderSizePixel = 0
+    box.Active = true
+    box.Draggable = true
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10)
+    local st = Instance.new("UIStroke", box)
+    st.Color = Color3.fromRGB(80, 150, 240)
+    st.Thickness = 1
+    st.Transparency = 0.35
+
+    local accent = Instance.new("Frame", box)
+    accent.Size = UDim2.new(0, 3, 0, 24)
+    accent.Position = UDim2.new(0, 8, 0, 9)
+    accent.BackgroundColor3 = Color3.fromRGB(70, 200, 255)
+    Instance.new("UICorner", accent).CornerRadius = UDim.new(0, 2)
+
+    local t = Instance.new("TextLabel", box)
+    t.Size = UDim2.new(1, -24, 0, 20)
+    t.Position = UDim2.new(0, 18, 0, 5)
+    t.BackgroundTransparency = 1
+    t.Text = "WIM HUB"
+    t.TextColor3 = Color3.fromRGB(240, 246, 255)
+    t.Font = Enum.Font.GothamBold
+    t.TextSize = 13
+    t.TextXAlignment = Enum.TextXAlignment.Left
+
+    local s = Instance.new("TextLabel", box)
+    s.Size = UDim2.new(1, -24, 0, 14)
+    s.Position = UDim2.new(0, 18, 0, 24)
+    s.BackgroundTransparency = 1
+    s.Text = "NTA ULTIMATE  •  v1.1.0"
+    s.TextColor3 = Color3.fromRGB(140, 165, 205)
+    s.Font = Enum.Font.Gotham
+    s.TextSize = 9
+    s.TextXAlignment = Enum.TextXAlignment.Left
+
+    task.spawn(function()
+        while Watermark and Watermark.Parent do
+            task.wait(1)
+            if checkAlive and not checkAlive() then
+                if Watermark.Parent then Watermark:Destroy() end
+                break
+            end
+        end
+    end)
+    return Watermark
+end
+
+-- ============================================================
 -- WINDUI
 -- ============================================================
 if isWind then
@@ -1555,6 +1621,13 @@ if isWind then
 
     pcall(function()
         Window:Tag({ Title = "v1.1.0", Icon = "github", Color = Color3.fromHex("#1c1c1c"), Border = true })
+    end)
+
+    createWatermark(function()
+        local ok, alive = pcall(function()
+            return Window.Gui ~= nil and Window.Gui.Parent ~= nil
+        end)
+        return ok and alive
     end)
 
     local statusPara = nil
@@ -1880,6 +1953,11 @@ setProgressSink(function(sent, total, cat)
     setStatus((cat or "-"):upper() .. "  •  " .. sent .. "/" .. total .. "  (" .. pct .. "%)")
 end)
 setCatSink(function(k) setStatus("CATEGORY  •  " .. k:upper()) end)
+
+createWatermark(function()
+    local ok, alive = pcall(function() return Window.Gui ~= nil and Window.Gui.Parent ~= nil end)
+    return ok and alive
+end)
 
 log("GlassUI fallback aktif.")
 
