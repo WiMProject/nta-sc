@@ -107,7 +107,9 @@ end
 -- ============================================================
 -- WINDUI
 -- ============================================================
+local builtWind = false
 if isWind then
+    local okBuild, errBuild = pcall(function()
     local LocalPlayer = Players.LocalPlayer
     local Window = UI:CreateWindow({
         Title = "WIM HUB  |  NAME THEM ALL",
@@ -138,6 +140,13 @@ if isWind then
         end)
         return ok and alive
     end)
+
+    -- bungkus tiap elemen: kalau satu gagal, yang lain tetap dibuat
+    local function E(fn, name)
+        local ok, err = pcall(fn)
+        if not ok then warn("[NTA] elemen " .. tostring(name) .. " gagal: " .. tostring(err)) end
+        return ok
+    end
 
     local statusPara = nil
     local function setStatus(txt)
@@ -385,8 +394,19 @@ if isWind then
 
     setCatSink(function(k) setStatus("CATEGORY  •  " .. k:upper()) end)
 
+    pcall(function() if MainTab.Select then MainTab:Select() end end)
+    pcall(function() if Window.SelectTab then Window:SelectTab(MainTab) end end)
+
     log("WindUI aktif. " .. #KEYS .. " kategori · " .. totalAnswers .. " jawaban.")
-    return
+    builtWind = true
+    end)
+    if not okBuild or not builtWind then
+        warn("[NTA] WindUI build gagal: " .. tostring(errBuild) .. " | pakai GlassUI")
+        isWind = false
+        UI = type(GlassUI) == "table" and GlassUI or UI
+    else
+        return
+    end
 end
 
 -- ============================================================
