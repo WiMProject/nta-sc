@@ -76,14 +76,16 @@ pcall(function()
             if type(payload) ~= "table" then return end
             local word, points = payload.word, payload.points
             if type(word) == "string" and type(points) == "number" and points >= 1 and points <= 3 then
+                if type(RARITY) ~= "table" then return end
+                if type(DB) ~= "table" or type(S.cat) ~= "string" then return end
+                local list = DB[S.cat]
+                if type(list) ~= "table" then return end
                 if RARITY[word] ~= points then
                     RARITY[word] = points
                     learnedCount = learnedCount + 1
-                    if S.cat and DB[S.cat] then
-                        local exists = false
-                        for _, w in ipairs(DB[S.cat]) do if w == word then exists = true break end end
-                        if not exists then table.insert(DB[S.cat], word) end
-                    end
+                    local exists = false
+                    for _, w in ipairs(list) do if w == word then exists = true break end end
+                    if not exists then table.insert(list, word) end
                     if learnedCount <= 5 or learnedCount % 10 == 0 then
                         log("RARITY + " .. word .. " = " .. points .. " poin (total " .. learnedCount .. ")")
                     end
@@ -724,8 +726,14 @@ end
 
 local function run()
     if S.running then return end
-    if not S.cat then log("Pilih kategori dulu (DETECT / list)"); return end
+    if not Submit then
+        pcall(function() Submit = RS:WaitForChild("Remotes"):WaitForChild("SubmitWord", 5) end)
+    end
     if not Submit then log("SubmitWord tidak ketemu"); return end
+    if type(DB) ~= "table" or type(S.cat) ~= "string" or type(DB[S.cat]) ~= "table" then
+        log("Kategori invalid: " .. tostring(S.cat)); return
+    end
+    if type(S.seen) ~= "table" then S.seen = {} end
     local list = sortByRarity(DB[S.cat])
     S.running = true
     S.sent = 0
@@ -738,10 +746,13 @@ local function run()
             if Config.SkipDuplicates and S.seen[a] then
                 -- lewati jawaban yang sudah pernah dikirim sesi ini
             else
-                local ok = pcall(function() Submit:FireServer(a) end)
+                local ok, ferr = pcall(function() Submit:FireServer(a) end)
                 if ok then
                     S.sent = S.sent + 1
                     S.seen[a] = true
+                elseif not S.loggedSubmitErr then
+                    S.loggedSubmitErr = true
+                    log("FIRE ERR: " .. tostring(ferr))
                 end
             end
             if progressSink then pcall(function() progressSink(S.sent, S.total, S.cat) end) end
