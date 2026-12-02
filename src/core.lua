@@ -47,6 +47,14 @@ local function setCatSink(fn) catSink = fn end
 local autoLoopAlive = true
 local lastAutoKey = nil
 
+local function shutdown()
+    autoLoopAlive = false
+    State.on = false
+    State.running = false
+    State.cat = nil
+    log("UNLOADED")
+end
+
 pcall(function()
     for _, g in ipairs(PG:GetChildren()) do
         if g:IsA("ScreenGui") and g.Name:find("NTA_", 1, true) then g:Destroy() end

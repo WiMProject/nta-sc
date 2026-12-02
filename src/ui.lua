@@ -42,7 +42,7 @@ local statusText = "READY  •  " .. #KEYS .. " kategori"
 -- WATERMARK: WIM HUB
 -- ============================================================
 local Watermark = nil
-local function createWatermark(checkAlive)
+local function createWatermark(checkAlive, onClose)
     Watermark = Instance.new("ScreenGui")
     Watermark.Name = "WIM_HUB_Watermark"
     Watermark.DisplayOrder = 997
@@ -92,6 +92,19 @@ local function createWatermark(checkAlive)
     s.TextSize = 9
     s.TextXAlignment = Enum.TextXAlignment.Left
 
+    local xBtn = Instance.new("TextButton", box)
+    xBtn.Size = UDim2.new(0, 18, 0, 18)
+    xBtn.Position = UDim2.new(1, -22, 0, 4)
+    xBtn.BackgroundColor3 = Color3.fromRGB(200, 65, 75)
+    xBtn.Text = "×"
+    xBtn.TextColor3 = Color3.new(1, 1, 1)
+    xBtn.Font = Enum.Font.GothamBold
+    xBtn.TextSize = 13
+    Instance.new("UICorner", xBtn).CornerRadius = UDim.new(0, 6)
+    xBtn.MouseButton1Click:Connect(function()
+        if onClose then pcall(onClose) end
+    end)
+
     task.spawn(function()
         while Watermark and Watermark.Parent do
             task.wait(1)
@@ -134,12 +147,18 @@ if isWind then
         Window:Tag({ Title = "v1.1.0", Icon = "github", Color = Color3.fromHex("#1c1c1c"), Border = true })
     end)
 
+    local function doUnload()
+        shutdown()
+        pcall(function() Window:Destroy() end)
+        if Watermark and Watermark.Parent then Watermark:Destroy() end
+    end
+
     createWatermark(function()
         local ok, alive = pcall(function()
             return Window.Gui ~= nil and Window.Gui.Parent ~= nil
         end)
         return ok and alive
-    end)
+    end, doUnload)
 
     -- bungkus tiap elemen: kalau satu gagal, yang lain tetap dibuat
     local function E(fn, name)
@@ -192,6 +211,14 @@ if isWind then
         Desc = "Hentikan autoplay + pengiriman",
         Icon = "solar:stop-bold",
         Callback = function() State.on = false State.running = false setStatus("STOPPED") end
+    })
+
+    ctrl:Button({
+        Title = "UNLOAD SCRIPT",
+        Desc = "Matikan script + hapus UI & watermark",
+        Icon = "solar:power-bold",
+        Color = Color3.fromHex("#e34850"),
+        Callback = function() doUnload() end
     })
 
     local quick = MainTab:Section({ Title = "QUICK TOGGLE", Box = true, Opened = true })
@@ -442,6 +469,11 @@ sec:Button("DETECT CATEGORY", function()
 end)
 sec:Button("START ANSWERS", function() State.on = true run() end)
 sec:Button("STOP", function() State.on = false State.running = false setStatus("STOPPED") end)
+sec:Button("UNLOAD SCRIPT", function()
+    shutdown()
+    pcall(function() Window:Destroy() end)
+    if Watermark and Watermark.Parent then Watermark:Destroy() end
+end)
 
 local cfg = MainTab:Section("CONFIG")
 toggleAuto = cfg:Toggle("AUTO SUBMIT", false, function(v) State.on = v end)
@@ -491,9 +523,15 @@ setProgressSink(function(sent, total, cat)
 end)
 setCatSink(function(k) setStatus("CATEGORY  •  " .. k:upper()) end)
 
+local function doUnloadGlass()
+    shutdown()
+    pcall(function() Window:Destroy() end)
+    if Watermark and Watermark.Parent then Watermark:Destroy() end
+end
+
 createWatermark(function()
     local ok, alive = pcall(function() return Window.Gui ~= nil and Window.Gui.Parent ~= nil end)
     return ok and alive
-end)
+end, doUnloadGlass)
 
 log("GlassUI fallback aktif.")
