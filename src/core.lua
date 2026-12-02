@@ -41,6 +41,12 @@ local function getLog() return logLines end
 local progressSink = nil
 local function setProgressSink(fn) progressSink = fn end
 
+local catSink = nil
+local function setCatSink(fn) catSink = fn end
+
+local autoLoopAlive = true
+local lastAutoKey = nil
+
 pcall(function()
     for _, g in ipairs(PG:GetChildren()) do
         if g:IsA("ScreenGui") and g.Name:find("NTA_", 1, true) then g:Destroy() end
@@ -280,10 +286,7 @@ local function setCat(k)
     if not k or not DB[k] then return end
     S.cat = k
     for i,v in ipairs(KEYS) do if v==k then S.ci=i end end
-    catBtn.Text = "CATEGORY: "..k:upper()
-    for name,b in pairs(catBtns) do
-        b.BackgroundColor3 = name==k and Color3.fromRGB(45,120,90) or Color3.fromRGB(36,40,58)
-    end
+    if catSink then pcall(function() catSink(k) end) end
 end
 
 local function run()
@@ -313,6 +316,30 @@ local function run()
         end
         S.running = false
         log("SELESAI "..S.sent.."/"..S.total)
+        task.spawn(function()
+            task.wait(3)
+            lastAutoKey = nil
+        end)
     end)
 end
+
+-- AUTOPLAY: deteksi kategori tiap round, kirim otomatis, lalu siap untuk round berikutnya
+local function startAutoLoop()
+    task.spawn(function()
+        while autoLoopAlive do
+            task.wait(0.6)
+            if not Config.AutoStartOnRound or not State.on or S.running then continue end
+            local k = detect()
+            if k and k ~= lastAutoKey then
+                lastAutoKey = k
+                setCat(k)
+                log("AUTOPLAY => " .. k)
+                run()
+            elseif not k then
+                lastAutoKey = nil
+            end
+        end
+    end)
+end
+startAutoLoop()
 
