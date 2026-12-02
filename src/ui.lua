@@ -214,6 +214,21 @@ if isWind then
     })
 
     ctrl:Button({
+        Title = "REVEAL + LEARN",
+        Desc = "Pakai powerup Reveal, catat jawaban & poin 1-3",
+        Icon = "solar:lightbulb-bold",
+        Callback = function()
+            pcall(function()
+                local r = RS:FindFirstChild("Remotes")
+                if r then
+                    local f = r:FindFirstChild("UseFreeAnswer")
+                    if f then f:FireServer() end
+                end
+            end)
+        end
+    })
+
+    ctrl:Button({
         Title = "UNLOAD SCRIPT",
         Desc = "Matikan script + hapus UI & watermark",
         Icon = "solar:power-bold",
@@ -391,6 +406,16 @@ if isWind then
         Callback = function()
             pcall(function() setclipboard(table.concat(getLog(), "\n")) end)
             UI:Notify({ Title = "LOG", Content = "Tersalin ke clipboard", Duration = 2 })
+        end
+    })
+    LogTab:Button({
+        Title = "EXPORT RARITY",
+        Desc = "Salin tabel word -> poin (1/2/3) ke clipboard",
+        Icon = "solar:database-bold",
+        Callback = function()
+            local _, n = getRarity()
+            pcall(function() setclipboard(dumpRarity()) end)
+            UI:Notify({ Title = "RARITY", Content = n .. " jawaban tersalin", Duration = 3 })
         end
     })
     LogTab:Button({

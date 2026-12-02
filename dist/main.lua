@@ -60,6 +60,60 @@ local function shutdown()
     log("UNLOADED")
 end
 
+-- ============================================================
+-- RARITY LEARNER: catat word -> poin dari RoundAnswer server
+-- ============================================================
+local RARITY = {}
+local learnedCount = 0
+pcall(function()
+    local remotes = RS:WaitForChild("Remotes")
+    local ra = remotes:FindFirstChild("RoundAnswer")
+    if ra and ra:IsA("RemoteEvent") then
+        ra.OnClientEvent:Connect(function(payload)
+            if type(payload) ~= "table" then return end
+            local word, points = payload.word, payload.points
+            if type(word) == "string" and type(points) == "number" and points >= 1 and points <= 3 then
+                if RARITY[word] ~= points then
+                    RARITY[word] = points
+                    learnedCount = learnedCount + 1
+                    if S.cat and DB[S.cat] then
+                        local exists = false
+                        for _, w in ipairs(DB[S.cat]) do if w == word then exists = true break end end
+                        if not exists then table.insert(DB[S.cat], word) end
+                    end
+                    if learnedCount <= 5 or learnedCount % 10 == 0 then
+                        log("RARITY + " .. word .. " = " .. points .. " poin (total " .. learnedCount .. ")")
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+local function getRarity() return RARITY, learnedCount end
+local function sortByRarity(list)
+    local sorted = {}
+    for _, w in ipairs(list) do
+        table.insert(sorted, { word = w, points = RARITY[w] or 0 })
+    end
+    table.sort(sorted, function(a, b)
+        if a.points ~= b.points then return a.points > b.points end
+        return a.word < b.word
+    end)
+    local out = {}
+    for _, v in ipairs(sorted) do out[#out + 1] = v.word end
+    return out
+end
+
+local function dumpRarity()
+    local parts = {}
+    for w, p in pairs(RARITY) do
+        parts[#parts + 1] = string.format("[%d] = {word = \"%s\", points = %d}", p, w, p)
+    end
+    table.sort(parts)
+    return "local RARITY = {\n" .. table.concat(parts, ",\n") .. "\n}"
+end
+
 pcall(function()
     for _, g in ipairs(PG:GetChildren()) do
         if g:IsA("ScreenGui") and g.Name:find("NTA_", 1, true) then g:Destroy() end
@@ -320,7 +374,7 @@ local function run()
     if S.running then return end
     if not S.cat then log("Pilih kategori dulu (DETECT / list)"); return end
     if not Submit then log("SubmitWord tidak ketemu"); return end
-    local list = DB[S.cat]
+    local list = sortByRarity(DB[S.cat])
     S.running = true
     S.sent = 0
     S.total = #list
@@ -1729,6 +1783,21 @@ if isWind then
     })
 
     ctrl:Button({
+        Title = "REVEAL + LEARN",
+        Desc = "Pakai powerup Reveal, catat jawaban & poin 1-3",
+        Icon = "solar:lightbulb-bold",
+        Callback = function()
+            pcall(function()
+                local r = RS:FindFirstChild("Remotes")
+                if r then
+                    local f = r:FindFirstChild("UseFreeAnswer")
+                    if f then f:FireServer() end
+                end
+            end)
+        end
+    })
+
+    ctrl:Button({
         Title = "UNLOAD SCRIPT",
         Desc = "Matikan script + hapus UI & watermark",
         Icon = "solar:power-bold",
@@ -1906,6 +1975,16 @@ if isWind then
         Callback = function()
             pcall(function() setclipboard(table.concat(getLog(), "\n")) end)
             UI:Notify({ Title = "LOG", Content = "Tersalin ke clipboard", Duration = 2 })
+        end
+    })
+    LogTab:Button({
+        Title = "EXPORT RARITY",
+        Desc = "Salin tabel word -> poin (1/2/3) ke clipboard",
+        Icon = "solar:database-bold",
+        Callback = function()
+            local _, n = getRarity()
+            pcall(function() setclipboard(dumpRarity()) end)
+            UI:Notify({ Title = "RARITY", Content = n .. " jawaban tersalin", Duration = 3 })
         end
     })
     LogTab:Button({
