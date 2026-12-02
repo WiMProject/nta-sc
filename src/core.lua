@@ -4,6 +4,12 @@
   Bagian dari project NTA - jalan lewat dist/main.lua
 ]]
 
+if getgenv and getgenv().NTA_ACTIVE then
+    warn("[NTA] Script masih aktif. Klik UNLOAD dulu / restart executor sebelum execute ulang.")
+    return
+end
+if getgenv then getgenv().NTA_ACTIVE = true end
+
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local PG = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -55,6 +61,7 @@ local function shutdown()
     State.on = false
     State.running = false
     State.cat = nil
+    if getgenv then getgenv().NTA_ACTIVE = nil end
     log("UNLOADED")
 end
 
